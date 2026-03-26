@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChiefAI — Turning Conversations into Action</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e28;
+    --bg4: #222736;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #555b6e;
+    --accent: #4f9cf9;
+    --accent2: #7c5cfc;
+    --green: #36c98e;
+    --amber: #f0a04b;
+    --red: #f26b6b;
+    --pink: #e06eb0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 14px; border-radius: 8px; font-size: 13px;
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+    border: none; background: none;
+  }
+  .nav-tab:hover { background: var(--bg3); color: var(--text); }
+  .nav-tab.active { background: var(--bg4); color: var(--text); }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(54,201,142,0.12); border: 1px solid rgba(54,201,142,0.25);
+    padding: 5px 12px; border-radius: 20px; font-size: 12px; color: var(--green);
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* LAYOUT */
+  .main { display: flex; flex: 1; }
+  .sidebar {
+    width: 220px; min-width: 220px;
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .sidebar-section { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text3); padding: 8px 10px 4px; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; color: var(--text2); cursor: pointer;
+    transition: all 0.15s; border: none; background: none; width: 100%; text-align: left;
+  }
+  .sidebar-item:hover { background: var(--bg3); color: var(--text); }
+  .sidebar-item.active { background: var(--bg3); color: var(--text); }
+  .sidebar-icon { font-size: 15px; width: 18px; text-align: center; }
+  .badge-count {
+    margin-left: auto; background: var(--accent2); color: white;
+    font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 500;
+  }
+
+  /* CONTENT */
+  .content { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* TABS CONTENT */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* SUMMARY STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 500; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text2); margin-top: 5px; }
+  .stat-up { color: var(--green); }
+  .stat-down { color: var(--red); }
+
+  /* SECTION HEADERS */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-title { font-size: 15px; font-weight: 500; color: var(--text); }
+  .section-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .view-all {
+    font-size: 12px; color: var(--accent); cursor: pointer;
+    background: none; border: none; padding: 0;
+  }
+
+  /* ACTION ITEMS */
+  .action-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+  .action-item {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; align-items: flex-start; gap: 14px;
+    transition: border-color 0.15s;
+  }
+  .action-item:hover { border-color: var(--border2); }
+  .action-check {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 1.5px solid var(--border2); flex-shrink: 0; margin-top: 2px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; background: none;
+  }
+  .action-check:hover { border-color: var(--accent); }
+  .action-check.done { background: var(--accent); border-color: var(--accent); }
+  .action-check.done::after { content: '✓'; font-size: 10px; color: white; font-weight: 600; }
+  .action-body { flex: 1; }
+  .action-text { font-size: 14px; color: var(--text); line-height: 1.4; }
+  .action-text.done { text-decoration: line-through; color: var(--text3); }
+  .action-meta { display: flex; gap: 10px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .tag-source { background: rgba(79,156,249,0.12); color: var(--accent); }
+  .tag-owner { background: rgba(124,92,252,0.12); color: var(--accent2); }
+  .tag-due { background: rgba(240,160,75,0.12); color: var(--amber); }
+  .tag-urgent { background: rgba(242,107,107,0.12); color: var(--red); }
+  .tag-done { background: rgba(54,201,142,0.12); color: var(--green); }
+  .action-source-icon { font-size: 12px; }
+
+  /* MEETINGS */
+  .meeting-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+  .meeting-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .meeting-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .meeting-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .meeting-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .meeting-time { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; white-space: nowrap; }
+  .meeting-summary { font-size: 13px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
+  .meeting-footer { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .participant-chip {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--text2);
+  }
+  .avatar {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 600; color: white; flex-shrink: 0;
+  }
+  .av-blue { background: var(--accent); }
+  .av-purple { background: var(--accent2); }
+  .av-green { background: var(--green); }
+  .av-amber { background: var(--amber); }
+  .av-pink { background: var(--pink); }
+  .action-count {
+    margin-left: auto;
+    font-size: 11px; color: var(--amber);
+    background: rgba(240,160,75,0.1); padding: 2px 8px; border-radius: 6px;
+  }
+
+  /* AI CHAT PANEL */
+  .chat-container {
+    display: flex; gap: 24px; height: calc(100vh - 160px);
+  }
+  .chat-left { flex: 1; display: flex; flex-direction: column; }
+  .chat-right { width: 300px; display: flex; flex-direction: column; gap: 14px; }
+  .chat-messages {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    padding-right: 4px; margin-bottom: 16px;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .msg-avatar.nexus { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; font-family: 'Playfair Display', serif; font-size: 12px; }
+  .msg-avatar.user-av { background: var(--bg4); color: var(--text2); }
+  .msg-bubble {
+    max-width: 72%; padding: 12px 14px; border-radius: 10px;
+    font-size: 13px; line-height: 1.6; color: var(--text);
+    background: var(--bg3); border: 1px solid var(--border);
+  }
+  .msg.user .msg-bubble { background: rgba(79,156,249,0.12); border-color: rgba(79,156,249,0.2); }
+  .msg-time { font-size: 10px; color: var(--text3); margin-top: 4px; text-align: right; }
+  .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: bounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+
+  .chat-input-row {
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .chat-input {
+    flex: 1; background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 12px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; resize: none;
+    outline: none; transition: border-color 0.15s; min-height: 44px; max-height: 120px;
+  }
+  .chat-input:focus { border-color: rgba(79,156,249,0.4); }
+  .chat-input::placeholder { color: var(--text3); }
+  .send-btn {
+    background: var(--accent); border: none; border-radius: 8px;
+    padding: 10px 16px; color: white; font-size: 13px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 500; transition: opacity 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* CONTEXT SIDEBAR */
+  .context-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .context-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); margin-bottom: 12px; }
+  .context-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text2); padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .context-item:last-child { border-bottom: none; }
+  .context-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: var(--amber); }
+  .dot-blue { background: var(--accent); }
+
+  .quick-prompts { display: flex; flex-direction: column; gap: 7px; }
+  .quick-prompt {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; font-size: 12px; color: var(--text2);
+    cursor: pointer; transition: all 0.15s; text-align: left;
+  }
+  .quick-prompt:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+
+  /* SOURCES TAB */
+  .sources-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .source-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .source-icon { font-size: 26px; }
+  .source-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .source-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .source-status {
+    margin-top: auto; display: flex; align-items: center; gap: 6px;
+    font-size: 12px;
+  }
+  .status-connected { color: var(--green); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .source-stat { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  /* TIMELINE */
+  .timeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+  .timeline::before {
+    content: ''; position: absolute; left: 19px; top: 0; bottom: 0;
+    width: 1px; background: var(--border);
+  }
+  .timeline-item { display: flex; gap: 16px; padding-bottom: 20px; position: relative; }
+  .timeline-dot {
+    width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bg);
+    flex-shrink: 0; margin-top: 3px; z-index: 1;
+  }
+  .timeline-content { flex: 1; }
+  .timeline-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .timeline-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .timeline-ts { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+  .timeline-body { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  /* MISC */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); font-size: 14px; }
+
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .error-msg { color: var(--red); font-size: 12px; padding: 8px 12px; background: rgba(242,107,107,0.08); border-radius: 8px; border: 1px solid rgba(242,107,107,0.2); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div style="display:flex;flex-direction:column;gap:1px;">
+    <div class="logo">Chief<span>AI</span></div>
+    <div style="font-size:10px;color:var(--text3);letter-spacing:0.4px;">Turning Conversations into Action</div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="switchTab('ask')">Ask ChiefAI</button>
+    <button class="nav-tab" onclick="switchTab('sources')">Integrations</button>
+    <button class="nav-tab" onclick="switchTab('timeline')">Activity</button>
+    <button class="nav-tab" onclick="switchTab('about')">About</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div>Listening</div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-section">Workspace</div>
+    <button class="sidebar-item active" onclick="switchTab('dashboard')">
+      <span class="sidebar-icon">◈</span> Overview
+    </button>
+    <button class="sidebar-item" onclick="switchTab('ask')">
+      <span class="sidebar-icon">⬡</span> Ask ChiefAI
+    </button>
+    <button class="sidebar-item" onclick="switchTab('about')">
+      <span class="sidebar-icon">◻</span> About
+    </button>
+
+    <div class="sidebar-section">Sources</div>
+    <button class="sidebar-item">
+      <span class="sidebar-icon">⊞</span> Meetings
+      <span class="badge-count">3</span>
+    </button>
+    <button class="sidebar-item">
+      <span class="sidebar-icon">◻</span> Emails
+    </button>
+    <button class="sidebar-item">
+      <span class="sidebar-icon">◈</span> Jira
+    </button>
+    <button class="sidebar-item">
+      <span class="sidebar-icon">⊟</span> Confluence
+    </button>
+    <button class="sidebar-item">
+      <span class="sidebar-icon">⬡</span> Teams
+    </button>
+
+    <div class="sidebar-section">Views</div>
+    <button class="sidebar-item" onclick="switchTab('timeline')">
+      <span class="sidebar-icon">↓</span> Activity Feed
+    </button>
+    <button class="sidebar-item" onclick="switchTab('sources')">
+      <span class="sidebar-icon">⊞</span> Integrations
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-panel active" id="tab-dashboard">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Open Actions</div>
+          <div class="stat-value" id="open-count">5</div>
+          <div class="stat-sub stat-down">↑ 2 added today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Meetings Processed</div>
+          <div class="stat-value">14</div>
+          <div class="stat-sub stat-up">This week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sources Active</div>
+          <div class="stat-value">5</div>
+          <div class="stat-sub">Teams · Jira · Mail +2</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Reminders Sent</div>
+          <div class="stat-value">8</div>
+          <div class="stat-sub stat-up">↓ 3 resolved</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title">Action Items</div>
+          <div class="section-sub">Auto-extracted from your meetings, emails & Jira</div>
+        </div>
+        <button class="view-all">+ Add manual</button>
+      </div>
+
+      <div class="action-list" id="action-list">
+        <div class="action-item fade-in">
+          <button class="action-check" onclick="toggleCheck(this)"></button>
+          <div class="action-body">
+            <div class="action-text">Prepare quarterly roadmap slides for stakeholder review</div>
+            <div class="action-meta">
+              <span class="tag tag-source">⊞ Teams meeting</span>
+              <span class="tag tag-owner">You</span>
+              <span class="tag tag-urgent">Due today</span>
+            </div>
+          </div>
+        </div>
+        <div class="action-item fade-in">
+          <button class="action-check" onclick="toggleCheck(this)"></button>
+          <div class="action-body">
+            <div class="action-text">Follow up with Priya on API rate limiting ticket — blocked since Tuesday</div>
+            <div class="action-meta">
+              <span class="tag tag-source">◈ Jira #DEV-4421</span>
+              <span class="tag tag-owner">You → Priya</span>
+              <span class="tag tag-due">Due tomorrow</span>
+            </div>
+          </div>
+        </div>
+        <div class="action-item fade-in">
+          <button class="action-check" onclick="toggleCheck(this)"></button>
+          <div class="action-body">
+            <div class="action-text">Update Confluence architecture doc after microservices refactor decision</div>
+            <div class="action-meta">
+              <span class="tag tag-source">⊟ Confluence</span>
+              <span class="tag tag-owner">You</span>
+              <span class="tag tag-due">Due Fri</span>
+            </div>
+          </div>
+        </div>
+        <div class="action-item fade-in">
+          <button class="action-check" onclick="toggleCheck(this)"></button>
+          <div class="action-body">
+            <div class="action-text">Reply to Lucas — budget approval needed before sprint planning</div>
+            <div class="action-meta">
+              <span class="tag tag-source">◻ Email</span>
+              <span class="tag tag-owner">You</span>
+              <span class="tag tag-due">Due Mon</span>
+            </div>
+          </div>
+        </div>
+        <div class="action-item fade-in">
+          <button class="action-check done" onclick="toggleCheck(this)">✓</button>
+          <div class="action-body">
+            <div class="action-text done">Share design mockups with frontend team</div>
+            <div class="action-meta">
+              <span class="tag tag-source">⊞ Teams</span>
+              <span class="tag tag-done">Completed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title">Recent Meetings</div>
+          <div class="section-sub">Summarised automatically from transcripts</div>
+        </div>
+      </div>
+
+      <div class="meeting-list">
+        <div class="meeting-card fade-in">
+          <div class="meeting-top">
+            <div class="meeting-title">Sprint Planning — Backend Team</div>
+            <div class="meeting-time">Today, 10:00</div>
+          </div>
+          <div class="meeting-summary">Agreed to prioritise the API gateway refactor in sprint 24. Lucas raised concerns about timeline — team decided to de-scope notification service. Three blockers identified for immediate resolution.</div>
+          <div class="meeting-footer">
+            <div class="participant-chip"><div class="avatar av-blue">LK</div> Lucas</div>
+            <div class="participant-chip"><div class="avatar av-purple">PK</div> Priya</div>
+            <div class="participant-chip"><div class="avatar av-green">AR</div> Aryan</div>
+            <span class="action-count">3 actions</span>
+          </div>
+        </div>
+        <div class="meeting-card fade-in">
+          <div class="meeting-top">
+            <div class="meeting-title">Quarterly Roadmap Review</div>
+            <div class="meeting-time">Yesterday, 14:30</div>
+          </div>
+          <div class="meeting-summary">Leadership aligned on H2 priorities — customer experience platform takes top slot. Budget constraints discussed; final sign-off pending. Slides needed by EOW.</div>
+          <div class="meeting-footer">
+            <div class="participant-chip"><div class="avatar av-amber">MR</div> Maria</div>
+            <div class="participant-chip"><div class="avatar av-pink">SK</div> Sofia</div>
+            <span class="action-count">2 actions</span>
+          </div>
+        </div>
+        <div class="meeting-card fade-in">
+          <div class="meeting-top">
+            <div class="meeting-title">1-on-1 with Team Lead</div>
+            <div class="meeting-time">Mon, 09:00</div>
+          </div>
+          <div class="meeting-summary">Career development goals revisited. Flagged microservices knowledge gap — agreed on internal training by end of month. Performance review scheduled for Q3.</div>
+          <div class="meeting-footer">
+            <div class="participant-chip"><div class="avatar av-green">JD</div> Jean</div>
+            <span class="action-count">1 action</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASK CHIEFAI TAB -->
+    <div class="tab-panel" id="tab-ask">
+      <div class="chat-container">
+        <div class="chat-left">
+          <div class="chat-messages" id="chat-messages">
+            <div class="msg fade-in">
+              <div class="msg-avatar nexus">C</div>
+              <div>
+                <div class="msg-bubble">Hi! I'm <strong>ChiefAI</strong> — I've processed your meetings, emails, Jira tickets, and Teams messages. Ask me anything about your work context.<br><br>Try: <em>"What did we decide in today's sprint planning?"</em> or <em>"What's blocking Priya?"</em></div>
+                <div class="msg-time">Just now</div>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <textarea class="chat-input" id="chat-input" placeholder="Ask about your meetings, actions, decisions..." rows="1" onkeydown="handleKey(event)"></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()">Send →</button>
+          </div>
+        </div>
+        <div class="chat-right">
+          <div class="context-card">
+            <div class="context-title">Context loaded</div>
+            <div class="context-item"><div class="context-dot dot-green"></div> 14 meeting transcripts</div>
+            <div class="context-item"><div class="context-dot dot-green"></div> 47 Teams messages</div>
+            <div class="context-item"><div class="context-dot dot-blue"></div> 23 Jira tickets</div>
+            <div class="context-item"><div class="context-dot dot-amber"></div> 12 emails (unread)</div>
+            <div class="context-item"><div class="context-dot dot-green"></div> 8 Confluence pages</div>
+          </div>
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:10px;">Quick questions</div>
+            <div class="quick-prompts">
+              <button class="quick-prompt" onclick="quickAnswer('actions')">What are my open action items?</button>
+              <button class="quick-prompt" onclick="quickAnswer('sprint')">Summarise today's sprint planning</button>
+              <button class="quick-prompt" onclick="quickAnswer('blockers')">What blockers were raised?</button>
+              <button class="quick-prompt" onclick="quickAnswer('followup')">Who owes me a response?</button>
+              <button class="quick-prompt" onclick="quickAnswer('jira')">What Jira tickets are stale?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTEGRATIONS TAB -->
+    <div class="tab-panel" id="tab-sources">
+      <div class="section-header" style="margin-bottom:20px;">
+        <div>
+          <div class="section-title">Integrations</div>
+          <div class="section-sub">ChiefAI listens across all connected sources in real time</div>
+        </div>
+      </div>
+      <div class="sources-grid">
+        <div class="source-card fade-in">
+          <div class="source-icon">💬</div>
+          <div class="source-name">Microsoft Teams</div>
+          <div class="source-desc">Monitors chats, channels, and meeting transcripts. Extracts decisions and action items automatically.</div>
+          <div class="source-status"><div class="status-dot"></div><span class="status-connected">Connected</span></div>
+          <div class="source-stat">47 messages · 3 meetings today</div>
+        </div>
+        <div class="source-card fade-in">
+          <div class="source-icon">📧</div>
+          <div class="source-name">Outlook / Email</div>
+          <div class="source-desc">Scans inbox and sent mail for commitments, follow-ups, and decisions requiring action.</div>
+          <div class="source-status"><div class="status-dot"></div><span class="status-connected">Connected</span></div>
+          <div class="source-stat">12 unread · 3 need reply</div>
+        </div>
+        <div class="source-card fade-in">
+          <div class="source-icon">🗂</div>
+          <div class="source-name">Jira</div>
+          <div class="source-desc">Reads story comments, status changes, and blockers. Surfaces stale or overdue tickets.</div>
+          <div class="source-status"><div class="status-dot"></div><span class="status-connected">Connected</span></div>
+          <div class="source-stat">23 tickets tracked · 4 overdue</div>
+        </div>
+        <div class="source-card fade-in">
+          <div class="source-icon">📄</div>
+          <div class="source-name">Confluence</div>
+          <div class="source-desc">Indexes pages and comments. Detects docs needing updates based on recent decisions.</div>
+          <div class="source-status"><div class="status-dot"></div><span class="status-connected">Connected</span></div>
+          <div class="source-stat">8 pages indexed</div>
+        </div>
+        <div class="source-card fade-in">
+          <div class="source-icon">🎙</div>
+          <div class="source-name">Meeting Transcripts</div>
+          <div class="source-desc">Processes recordings via Whisper (open-source). Summarises and extracts action items post-meeting.</div>
+          <div class="source-status"><div class="status-dot"></div><span class="status-connected">Active</span></div>
+          <div class="source-stat">14 processed this week</div>
+        </div>
+        <div class="source-card fade-in" style="border-style:dashed;opacity:0.6;">
+          <div class="source-icon">+</div>
+          <div class="source-name">Add Source</div>
+          <div class="source-desc">Connect Slack, Google Meet, GitHub, Notion, or any custom webhook source.</div>
+          <div class="source-status" style="color:var(--text3);">Coming soon</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMELINE TAB -->
+    <div class="tab-panel" id="tab-timeline">
+      <div class="section-header" style="margin-bottom:20px;">
+        <div>
+          <div class="section-title">Activity Feed</div>
+          <div class="section-sub">Everything ChiefAI captured and processed today</div>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item fade-in">
+          <div class="timeline-dot" style="background:var(--green)"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div class="timeline-title">3 action items extracted</div>
+              <div class="timeline-ts">10:47 · Teams meeting</div>
+            </div>
+            <div class="timeline-body">Sprint planning ended. ChiefAI extracted 3 action items, identified 2 blockers, and flagged 1 dependency risk.</div>
+          </div>
+        </div>
+        <div class="timeline-item fade-in">
+          <div class="timeline-dot" style="background:var(--amber)"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div class="timeline-title">Reminder sent to Lucas</div>
+              <div class="timeline-ts">09:30 · Auto-reminder</div>
+            </div>
+            <div class="timeline-body">Budget approval email flagged as pending for 3 days. Reminder sent automatically via Teams.</div>
+          </div>
+        </div>
+        <div class="timeline-item fade-in">
+          <div class="timeline-dot" style="background:var(--accent)"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div class="timeline-title">Jira comment processed</div>
+              <div class="timeline-ts">09:15 · DEV-4421</div>
+            </div>
+            <div class="timeline-body">New comment on API rate limiting ticket — Priya flagged it as blocked. Added to your action items.</div>
+          </div>
+        </div>
+        <div class="timeline-item fade-in">
+          <div class="timeline-dot" style="background:var(--accent2)"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div class="timeline-title">Morning digest ready</div>
+              <div class="timeline-ts">08:00 · Daily summary</div>
+            </div>
+            <div class="timeline-body">5 open actions · 2 meetings today · 1 urgent email · 4 stale Jira tickets</div>
+          </div>
+        </div>
+        <div class="timeline-item fade-in">
+          <div class="timeline-dot" style="background:var(--green)"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div class="timeline-title">Meeting transcript processed</div>
+              <div class="timeline-ts">Yesterday, 15:10 · Roadmap review</div>
+            </div>
+            <div class="timeline-body">60-min meeting summarised in 4 sentences. 2 decisions captured. 1 action assigned to you.</div>
+          </div>
+        </div>
+        <div class="timeline-item fade-in">
+          <div class="timeline-dot" style="background:var(--text3)"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div class="timeline-title">Confluence page updated</div>
+              <div class="timeline-ts">Yesterday, 11:22</div>
+            </div>
+            <div class="timeline-body">Architecture doc flagged as potentially outdated — microservices refactor decision from meeting not reflected yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT TAB -->
+    <div class="tab-panel" id="tab-about">
+      <div class="section-header" style="margin-bottom:24px;">
+        <div>
+          <div class="section-title">About ChiefAI</div>
+          <div class="section-sub">Turning Conversations into Action — Proximus Global Innovathon 2025</div>
+        </div>
+      </div>
+
+      <!-- Hero -->
+      <div style="background:linear-gradient(135deg,rgba(79,156,249,0.12),rgba(124,92,252,0.12));border:1px solid var(--border2);border-radius:14px;padding:32px 36px;margin-bottom:20px;">
+        <div style="font-family:'Playfair Display',serif;font-size:38px;color:var(--text);letter-spacing:-1px;line-height:1.1;">Chief<span style="color:var(--accent);">AI</span></div>
+        <div style="font-size:16px;color:var(--text2);margin-top:8px;font-weight:300;">Turning Conversations into Action</div>
+        <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+          <span style="background:rgba(79,156,249,0.12);border:1px solid rgba(79,156,249,0.25);color:var(--accent);font-size:11px;padding:4px 12px;border-radius:20px;">Employee Experience</span>
+          <span style="background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.25);color:var(--accent2);font-size:11px;padding:4px 12px;border-radius:20px;">Simplification</span>
+          <span style="background:rgba(54,201,142,0.12);border:1px solid rgba(54,201,142,0.25);color:var(--green);font-size:11px;padding:4px 12px;border-radius:20px;">AI-Powered</span>
+          <span style="background:rgba(240,160,75,0.12);border:1px solid rgba(240,160,75,0.25);color:var(--amber);font-size:11px;padding:4px 12px;border-radius:20px;">The Byte Brigade</span>
+        </div>
+      </div>
+
+      <!-- Problem & Solution -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 24px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);font-weight:600;margin-bottom:12px;">The Problem</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.7;">Employees across Proximus Global are drowning in fragmented communication — meetings, emails, Jira, Confluence, and Teams all happening in silos.</div>
+          <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--red);">✕</span> Critical decisions lost across tools</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--red);">✕</span> Hours spent catching up manually</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--red);">✕</span> Follow-ups slip through the cracks</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--red);">✕</span> No single source of truth for actions</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 24px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--green);font-weight:600;margin-bottom:12px;">The Solution</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.7;">ChiefAI acts as a unified execution layer — listening across all your work tools and automatically converting conversations into structured, trackable actions.</div>
+          <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--green);">✓</span> Auto-extracts action items from meetings</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--green);">✓</span> Detects intent from emails & Jira comments</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--green);">✓</span> Sends smart reminders & follow-ups</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);"><span style="color:var(--green);">✓</span> Unified dashboard — one view of all work</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Concept Card format -->
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:14px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-weight:600;margin-bottom:16px;">Concept Card</div>
+        <div style="display:grid;grid-template-columns:120px 1fr;gap:10px 18px;">
+          <div style="font-size:11px;color:var(--text3);padding-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;">For</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">Proximus Global employees — engineers, PMs, and cross-functional teams</div>
+          <div style="font-size:11px;color:var(--text3);padding-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;">Who</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">Struggle to track action items, decisions, and follow-ups scattered across Jira, Teams, Outlook, and Confluence</div>
+          <div style="font-size:11px;color:var(--text3);padding-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;">The solution</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">ChiefAI — an AI Meeting & Work Intelligence Assistant</div>
+          <div style="font-size:11px;color:var(--text3);padding-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;">That</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">Provides a single intelligent view of all work, reduces context switching, and proactively drives execution without manual effort</div>
+          <div style="font-size:11px;color:var(--text3);padding-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;">Unlike</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">Manual note-taking or rule-based tools like n8n that require predefined triggers and human setup</div>
+          <div style="font-size:11px;color:var(--text3);padding-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;">Our edge</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.6;">AI-driven intent understanding from unstructured conversations — no manual setup, works automatically across all your tools</div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;">
+          <div style="font-size:20px;margin-bottom:8px;">📈</div>
+          <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:4px;">Adoption</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5;">30–50% team adoption in pilot phase</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;">
+          <div style="font-size:20px;margin-bottom:8px;">⏱</div>
+          <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:4px;">Efficiency</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5;">−50% time spent on manual follow-ups</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;">
+          <div style="font-size:20px;margin-bottom:8px;">✅</div>
+          <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:4px;">Reliability</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5;">+40% improvement in action follow-through</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;">
+          <div style="font-size:20px;margin-bottom:8px;">😊</div>
+          <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:4px;">Satisfaction</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5;">+15% employee experience improvement</div>
+        </div>
+      </div>
+
+      <!-- Team -->
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px;">Built by</div>
+          <div style="font-size:16px;font-weight:500;color:var(--text);">The Byte Brigade</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px;">Proximus Global · Innovathon 2025</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px;">Tagline</div>
+          <div style="font-size:14px;font-style:italic;color:var(--accent);">"Turning Conversations into Action"</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const ANTHROPIC_API_KEY = "";
+
+  const PREDEFINED = {
+    actions: {
+      q: "What are my open action items this week?",
+      a: "Here are your <strong>5 open action items</strong> this week:\n\n• <strong>Roadmap slides</strong> — due today (from Roadmap Review meeting)\n• <strong>Follow up with Priya</strong> on DEV-4421 — API rate limiting blocked since Tuesday\n• <strong>Reply to Lucas</strong> re: budget approval — 3 days pending, urgent\n• <strong>Update Confluence</strong> architecture doc — due Friday\n• <strong>UX review scheduling</strong> — Sofia asked, no reply yet\n\nThe most urgent is the roadmap slides — it's due today and was flagged by both Maria and leadership."
+    },
+    sprint: {
+      q: "Summarise today's sprint planning meeting",
+      a: "Here's a summary of <strong>Sprint Planning (today, 10:00)</strong>:\n\n<strong>Decision:</strong> API gateway refactor prioritised for sprint 24.\n<strong>De-scoped:</strong> Notification service removed due to timeline pressure raised by Lucas.\n<strong>Blockers identified:</strong>\n• DEV-4421 — API rate limiting (Priya)\n• CI/CD pipeline issue (#backend — Aryan)\n• Budget approval still pending (Lucas)\n\n<strong>Actions assigned to you:</strong> Prepare roadmap slides, follow up with Priya, update Confluence architecture doc."
+    },
+    blockers: {
+      q: "What blockers were raised across meetings this week?",
+      a: "Three <strong>blockers</strong> were raised this week:\n\n1. <strong>DEV-4421 — API Rate Limiting</strong> (Priya)\n   Flagged in Sprint Planning. Priya is blocked since Tuesday. No update in Jira since Thursday.\n\n2. <strong>CI/CD Pipeline Issue</strong> (Aryan)\n   Aryan flagged this in the #backend Teams channel. Not yet escalated to a Jira ticket.\n\n3. <strong>Budget Approval</strong> (Lucas)\n   Blocking sprint planning execution. Email sent 3 days ago with no reply. Auto-reminder was sent this morning."
+    },
+    followup: {
+      q: "Who owes me a response or follow-up?",
+      a: "Three people owe you a response:\n\n• <strong>Lucas</strong> — Budget approval email, sent 3 days ago. No reply. ChiefAI sent an auto-reminder at 09:30 today via Teams.\n• <strong>Priya</strong> — DEV-4421 status update. Ticket has been blocked since Tuesday with no comment.\n• <strong>Sofia</strong> — Asked about UX review scheduling in Teams. Awaiting confirmation.\n\nRecommendation: Lucas is most urgent — his approval is blocking sprint planning execution."
+    },
+    jira: {
+      q: "What Jira tickets are overdue or stale?",
+      a: "Here are the <strong>stale and overdue Jira tickets</strong>:\n\n• <strong>DEV-4421</strong> — API rate limiting · Blocked · Assigned to Priya · 4 days stale\n• <strong>DEV-4355</strong> — Overdue by 2+ weeks · No activity · No assignee update\n• <strong>DEV-4301</strong> — Overdue by 2+ weeks · Last comment 3 weeks ago\n• <strong>DEV-4398</strong> — Microservices refactor · In progress · No blocker but slow movement\n\nTotal: 23 tickets tracked, 4 overdue. ChiefAI suggests escalating DEV-4421 and closing or re-assigning DEV-4355 and DEV-4301."
+    }
+  };
+
+  function quickAnswer(key) {
+    switchTab('ask');
+    const entry = PREDEFINED[key];
+    if (!entry) return;
+    setTimeout(() => {
+      appendMessage('user', entry.q);
+      showTyping();
+      setTimeout(() => {
+        removeTyping();
+        appendMessage('chiefai', entry.a);
+      }, 900);
+    }, 100);
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    const tabs = ['dashboard','ask','sources','timeline','about'];
+    const idx = tabs.indexOf(name);
+    if (idx >= 0) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+    if (name === 'ask') document.getElementById('chat-input').focus();
+  }
+
+  function toggleCheck(btn) {
+    const item = btn.closest('.action-item');
+    const text = item.querySelector('.action-text');
+    btn.classList.toggle('done');
+    text.classList.toggle('done');
+    if (btn.classList.contains('done')) {
+      btn.textContent = '✓';
+      const meta = item.querySelector('.action-meta');
+      let urgentTag = meta.querySelector('.tag-urgent, .tag-due');
+      if (urgentTag) { urgentTag.className = 'tag tag-done'; urgentTag.textContent = 'Completed'; }
+    } else {
+      btn.textContent = '';
+    }
+    updateOpenCount();
+  }
+
+  function updateOpenCount() {
+    const open = document.querySelectorAll('.action-check:not(.done)').length;
+    document.getElementById('open-count').textContent = open;
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function appendMessage(role, content) {
+    const container = document.getElementById('chat-messages');
+    const isUser = role === 'user';
+    const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const div = document.createElement('div');
+    div.className = 'msg fade-in' + (isUser ? ' user' : '');
+    div.innerHTML = `
+      <div class="msg-avatar ${isUser ? 'user-av' : 'nexus'}">${isUser ? '👤' : 'C'}</div>
+      <div>
+        <div class="msg-bubble">${content.replace(/\n/g, '<br>')}</div>
+        <div class="msg-time">${time}</div>
+      </div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function showTyping() {
+    const container = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'msg fade-in';
+    div.id = 'typing-indicator';
+    div.innerHTML = `<div class="msg-avatar nexus">C</div><div><div class="msg-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-indicator');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const btn = document.getElementById('send-btn');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    btn.disabled = true;
+    appendMessage('user', text);
+    showTyping();
+
+    const systemPrompt = `You are ChiefAI, an intelligent workplace assistant for Proximus Global. You have access to the following work context:
+
+MEETINGS THIS WEEK:
+- Sprint Planning (today, 10:00): Team agreed to prioritise API gateway refactor in sprint 24. Lucas raised timeline concerns. De-scoped notification service. Blockers: API rate limiting (Priya), CI/CD pipeline (Aryan), budget approval (Lucas). Actions: Prepare roadmap slides (you), follow up with Priya on DEV-4421, update Confluence architecture doc.
+- Quarterly Roadmap Review (yesterday 14:30): Leadership aligned H2 priorities — customer experience platform is top. Budget constraints raised. Slides needed by EOW. Maria and Sofia attended.
+- 1-on-1 with Team Lead (Monday 09:00): Career goals revisited. Microservices training agreed by month end. Q3 performance review scheduled.
+
+JIRA TICKETS:
+- DEV-4421: API rate limiting — blocked by Priya since Tuesday, urgent
+- DEV-4398: Microservices refactor — in progress
+- DEV-4355, DEV-4301: Overdue > 2 weeks
+- 23 total tracked tickets
+
+EMAILS:
+- Lucas: Budget approval pending for sprint planning (3 days no reply) — urgent
+- Maria: Roadmap slides request
+- 12 unread emails total
+
+TEAMS MESSAGES:
+- Aryan flagged CI/CD issue in #backend channel
+- Sofia asked about UX review scheduling
+
+Be helpful, concise, and specific. Reference real names, ticket IDs, and dates when relevant. Keep responses under 150 words. Format clearly — use short paragraphs or bullet points.`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 400,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: text }]
+        })
+      });
+
+      removeTyping();
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          appendMessage('chiefai', '⚠️ API key not configured. To enable AI responses, open the HTML file and paste your Anthropic API key into the ANTHROPIC_API_KEY variable at the top of the script.\n\nFor now, here\'s a demo response based on your context:\n\n**Open actions this week:**\n• Roadmap slides — due today\n• Follow up with Priya on DEV-4421 — blocked since Tuesday\n• Reply to Lucas re: budget approval — 3 days pending\n• Update Confluence architecture doc — due Friday');
+        } else {
+          appendMessage('chiefai', `Error: ${err.error?.message || 'Something went wrong. Please try again.'}`);
+        }
+      } else {
+        const data = await res.json();
+        const reply = data.content?.[0]?.text || 'No response received.';
+        appendMessage('chiefai', reply);
+      }
+    } catch (e) {
+      removeTyping();
+      appendMessage('chiefai', 'Network error. Make sure you\'re online and your API key is set.\n\n**Demo answer:** Based on your context, your top open action is preparing the quarterly roadmap slides — it\'s due today and was flagged in yesterday\'s leadership review.');
+    }
+
+    btn.disabled = false;
+    input.focus();
+  }
+</script>
+</body>
+</html>
