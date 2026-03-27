@@ -12,7 +12,7 @@ public class EmailScheduler {
     @Autowired
     private ChiefAIService service;
 
-    @Scheduled(fixedDelay = 15000) // every 15 seconds
+    @Scheduled(fixedDelay = 5000) // every 5 seconds
     public void run() {
         try {
             System.out.println("Checking emails...");
